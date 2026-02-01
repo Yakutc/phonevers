@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#4e54c8">
+    <meta name="mobile-web-app-capable" content="yes">
+    
+    <title>Школьный Бот 🎒</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    
+    <style>
+        /* Reset и базовые стили */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+        }
+
+        /* iOS Safe Areas */
+        @supports (padding: max(0px)) {
+            body {
+                padding-left: min(0vmin, env(safe-area-inset-left));
+                padding-right: min(0vmin, env(safe-area-inset-right));
+                padding-top: min(0vmin, env(safe-area-inset-top));
+                padding-bottom: min(0vmin, env(safe-area-inset-bottom));
+            }
+        }
+
+        /* Контейнер приложения */
+        #app {
+            height: 100%;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Status Bar (для iOS) */
+        .status-bar {
+            height: env(safe-area-inset-top);
+            background: #4e54c8;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+        }
+
+        /* Панель навигации */
+        .nav-bar {
+            background: linear-gradient(135deg, #4e54c8, #8f94fb);
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: relative;
+            z-index: 100;
+            padding-top: calc(16px + env(safe-area-inset-top));
+        }
+
+        .nav-title {
+            font-size: 1.4em;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .nav-button {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            color: white;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .nav-button:active {
+            transform: scale(0.95);
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* Основное содержимое */
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 20px;
+            padding-bottom: calc(20px + env(safe-area-inset-bottom));
+        }
+
+        /* Карточки */
+        .card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        /* Сетка кнопок (как в iOS) */
+        .grid-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .grid-button {
+            background: linear-gradient(135deg, #4e54c8, #8f94fb);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            padding: 20px 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(78, 84, 200, 0.3);
+        }
+
+        .grid-button:active {
+            transform: scale(0.97);
+            box-shadow: 0 2px 8px rgba(78, 84, 200, 0.4);
+        }
+
+        .grid-button .icon {
+            font-size: 2em;
+        }
+
+        .grid-button .label {
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+
+        /* Список элементов */
+        .list {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 20px 0;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        .list-item {
+            padding: 18px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .list-item:active {
+            background: #f8f9ff;
+        }
+
+        .list-item:last-child {
+            border-bottom: none;
+        }
+
+        .list-item .icon {
+            font-size: 1.4em;
+            color: #4e54c8;
+            min-width: 30px;
+        }
+
+        .list-item .text {
+            flex: 1;
+        }
+
+        .list-item .title {
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .list-item .subtitle {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        /* Чат интерфейс */
+        .chat-container {
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+            background: #f8f9ff;
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 20px 0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .bot-message {
+            align-self: flex-start;
+            background: white;
+            padding: 12px 16px;
+            border-radius: 18px 18px 18px 5px;
+            max-width: 80%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border: 1px solid #e8e8e8;
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #4e54c8, #8f94fb);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 18px 18px 5px 18px;
+            max-width: 80%;
+            box-shadow: 0 2px 5px rgba(78, 84, 200, 0.2);
+        }
+
+        .chat-input {
+            display: flex;
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #eee;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            font-size: 1em;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .chat-input input:focus {
+            border-color: #4e54c8;
+        }
+
+        .chat-send {
+            background: linear-gradient(135deg, #4e54c8, #8f94fb);
+            color: white;
+            border: none;
+            width: 50px;
+            border-radius: 25px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .chat-send:active {
+            transform: scale(0.95);
+        }
+
+        /* Таблица расписания */
+        .schedule-table {
+            width: 100%;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            margin: 20px 0;
+        }
+
+        .schedule-header {
+            background: linear-gradient(135deg, #4e54c8, #8f94fb);
+            color: white;
+            padding: 15px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .schedule-row {
+            display: flex;
+            padding: 15px;
+            border-bottom: 1px solid #f0f0f0;
+            align-items: center;
+        }
+
+        .schedule-row:last-child {
+            border-bottom: none;
+        }
+
+        .schedule-row .number {
+            width: 40px;
+            text-align: center;
+            font-weight: 500;
+            color: #4e54c8;
+        }
+
+        .schedule-row .time {
+            width: 100px;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .schedule-row .subject {
+            flex: 1;
+            font-weight: 500;
+        }
+
+        .schedule-row .room {
+            color: #4e54c8;
+            font-weight: 600;
+            padding: 4px 10px;
+            background: #f8f9ff;
+            border-radius: 10px;
+            font-size: 0.9em;
+        }
+
+        /* Выбор класса */
+        .class-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .class-button {
+            background: white;
+            border: 2px solid #e8e8e8;
+            border-radius: 12px;
+            padding: 15px 10px;
+            text-align: center;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .class-button:active {
+            transform: scale(0.97);
+            background: #f8f9ff;
+            border-color: #4e54c8;
+        }
+
+        .class-button.selected {
+            background: linear-gradient(135deg, #4e54c8, #8f94fb);
+            color: white;
+            border-color: #4e54c8;
+            box-shadow: 0 4px 10px rgba(78, 84, 200, 0.3);
+        }
+
+        /* Карта школы */
+        .map-container {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            margin: 20px 0;
+        }
+
+        .map-header {
+            background: linear-gradient(135deg, #4e54c8, #8f94fb);
+            color: white;
+            padding: 15px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .map-content {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .room-cell {
+            background: #f8f9ff;
+            border: 2px solid #e8e8e8;
+            border-radius: 8px;
+            padding: 12px 5px;
+            text-align: center;
+            font-size: 0.9em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .room-cell:active {
+            transform: scale(0.95);
+            background: #4e54c8;
+            color: white;
+            border-color: #4e54c8;
+        }
+
+        .room-cell.selected {
+            background: linear-gradient(135deg, #4e54c8, #8f94fb);
+            color: white;
+            border-color: #4e54c8;
+        }
+
+        /* Уведомления (как в iOS/Android) */
+        .notification {
+            position: fixed;
+            top: 80px;
+            left: 20px;
+            right: 20px;
+            background: white;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            z-index: 1000;
+            transform: translateY(-100px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .notification .icon {
+            font-size: 1.5em;
+            color: #4e54c8;
+        }
+
+        .notification .content {
+            flex: 1;
+        }
+
+        .notification .title {
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .notification .message {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        /* Загрузчик (спиннер) */
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4e54c8;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+
+        .empty-state .icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        /* Настройки PWA */
+        .install-prompt {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #4e54c8, #8f94fb);
+            color: white;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 1000;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .install-prompt button {
+            background: white;
+            color: #4e54c8;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Адаптация для разных размеров экрана */
+        @media (max-width: 350px) {
+            .grid-buttons {
+                grid-template-columns: 1fr;
+            }
+            
+            .class-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (min-width: 768px) {
+            .grid-buttons {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            
+            .class-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            
+            .map-content {
+                grid-template-columns: repeat(6, 1fr);
+            }
+        }
+
+        /* Тёмная тема (автоматическая) */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+                color: #fff;
+            }
+            
+            .card, .list, .bot-message, .schedule-table, .map-container {
+                background: rgba(30, 30, 46, 0.95);
+                color: #fff;
+            }
+            
+            .list-item {
+                border-bottom: 1px solid #2a2a3e;
+            }
+            
+            .bot-message {
+                border-color: #2a2a3e;
+            }
+            
+            .schedule-row {
+                border-bottom: 1px solid #2a2a3e;
+            }
+            
+            .room-cell, .class-button {
+                background: #2a2a3e;
+                border-color: #3a3a4e;
+                color: #fff;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="status-bar"></div>
+    <div id="app">
+        <!-- Навигационная панель -->
+        <div class="nav-bar">
+            <div class="nav-title">
+                <span>🤖</span>
+                <span>Школьный Бот</span>
+            </div>
+            <div class="nav-buttons">
+                <button class="nav-button" onclick="showPage('home')">🏠</button>
+                <button class="nav-button" onclick="showPage('chat')">💬</button>
+                <button class="nav-button" onclick="showNotification('🔔 Новое уведомление', 'Расписание на завтра обновлено')">🔔</button>
+            </div>
+        </div>
+
+        <!-- Основное содержимое -->
+        <div class="main-content">
+            <!-- Главная страница -->
+            <div id="home-page" class="page active">
+                <div class="card">
+                    <h2 style="margin-bottom: 15px; color: #4e54c8;">Добро пожаловать! 👋</h2>
+                    <p>Выберите действие:</p>
+                </div>
+
+                <div class="grid-buttons">
+                    <button class="grid-button" onclick="showPage('schedule')">
+                        <div class="icon">📅</div>
+                        <div class="label">Расписание</div>
+                    </button>
+                    <button class="grid-button" onclick="showPage('teachers')">
+                        <div class="icon">👨‍🏫</div>
+                        <div class="label">Учителя</div>
+                    </button>
+                    <button class="grid-button" onclick="showPage('navigation')">
+                        <div class="icon">🗺️</div>
+                        <div class="label">Навигация</div>
+                    </button>
+                    <button class="grid-button" onclick="showPage('classes')">
+                        <div class="icon">📚</div>
+                        <div class="label">Классы</div>
+                    </button>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin-bottom: 15px; color: #4e54c8;">Быстрый доступ</h3>
+                    <div class="list">
+                        <div class="list-item" onclick="showPage('schedule')">
+                            <div class="icon">⏰</div>
+                            <div class="text">
+                                <div class="title">Следующий урок</div>
+                                <div class="subtitle">Математика, каб. 203</div>
+                            </div>
+                        </div>
+                        <div class="list-item" onclick="showPage('navigation')">
+                            <div class="icon">📍</div>
+                            <div class="text">
+                                <div class="title">Найти кабинет</div>
+                                <div class="subtitle">Быстрый поиск</div>
+                            </div>
+                        </div>
+                        <div class="list-item" onclick="showNotification('📢 Объявление', 'Завтра линейка в 8:30')">
+                            <div class="icon">📢</div>
+                            <div class="text">
+                                <div class="title">Объявления</div>
+                                <div class="subtitle">1 новое</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Страница расписания -->
+            <div id="schedule-page" class="page">
+                <div class="card">
+                    <h2 style="margin-bottom: 15px; color: #4e54c8;">📅 Расписание</h2>
+                    <p>Выбран класс: <strong id="current-class">10А</strong></p>
+                </div>
+
+                <div class="schedule-table">
+                    <div class="schedule-header">Понедельник</div>
+                    <div class="schedule-row">
+                        <div class="number">1</div>
+                        <div class="time">8:30-9:15</div>
+                        <div class="subject">Математика</div>
+                        <div class="room">203</div>
+                    </div>
+                    <div class="schedule-row">
+                        <div class="number">2</div>
+                        <div class="time">9:25-10:10</div>
+                        <div class="subject">Физика</div>
+                        <div class="room">305</div>
+                    </div>
+                    <div class="schedule-row">
+                        <div class="number">3</div>
+                        <div class="time">10:30-11:15</div>
+                        <div class="subject">Литература</div>
+                        <div class="room">107</div>
+                    </div>
+                </div>
+
+                <button class="grid-button" onclick="showPage('classes')" style="width: 100%; margin-top: 20px;">
+                    <div class="icon">🔄</div>
+                    <div class="label">Сменить класс</div>
+                </button>
+            </div>
+
+            <!-- Страница учителей -->
+            <div id="teachers-page" class="page">
+                <div class="card">
+                    <h2 style="margin-bottom: 15px; color: #4e54c8;">👨‍🏫 Учителя</h2>
+                </div>
+
+                <div class="list">
+                    <div class="list-item" onclick="showNotification('📞 Контакты', 'Иванова М.С.\nКаб: 203\nКонсультации: Пн, Ср 15:00-16:00')">
+                        <div class="icon">👩‍🏫</div>
+                        <div class="text">
+                            <div class="title">Иванова М.С.</div>
+                            <div class="subtitle">Математика</div>
+                        </div>
+                    </div>
+                    <div class="list-item" onclick="showNotification('📞 Контакты', 'Петров А.В.\nКаб: 305\nКонсультации: Вт, Чт 14:00-15:00')">
+                        <div class="icon">👨‍🏫</div>
+                        <div class="text">
+                            <div class="title">Петров А.В.</div>
+                            <div class="subtitle">Физика</div>
+                        </div>
+                    </div>
+                    <div class="list-item" onclick="showNotification('📞 Контакты', 'Сидорова Е.К.\nКаб: 107\nКонсультации: Пн, Пт 16:00-17:00')">
+                        <div class="icon">👩‍🏫</div>
+                        <div class="text">
+                            <div class="title">Сидорова Е.К.</div>
+                            <div class="subtitle">Литература</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Страница навигации -->
+            <div id="navigation-page" class="page">
+                <div class="card">
+                    <h2 style="margin-bottom: 15px; color: #4e54c8;">🗺️ Навигация</h2>
+                    <p>Выберите этаж:</p>
+                </div>
+
+                <div class="map-container">
+                    <div class="map-header">2 этаж</div>
+                    <div class="map-content">
+                        <div class="room-cell" onclick="selectRoom(201)">201</div>
+                        <div class="room-cell" onclick="selectRoom(202)">202</div>
+                        <div class="room-cell selected" onclick="selectRoom(203)">203</div>
+                        <div class="room-cell" onclick="selectRoom(204)">204</div>
+                        <div class="room-cell" onclick="selectRoom(205)">205</div>
+                        <div class="room-cell" onclick="selectRoom(206)">206</div>
+                        <div class="room-cell" onclick="selectRoom(207)">207</div>
+                        <div class="room-cell" onclick="selectRoom(208)">208</div>
+                    </div>
+                </div>
+
+                <div class="card" id="room-info">
+                    <h3 style="margin-bottom: 10px; color: #4e54c8;">Кабинет 203</h3>
+                    <p>📍 2 этаж, левое крыло</p>
+                    <p>📚 Математика</p>
+                    <p>👩‍🏫 Иванова М.С.</p>
+                </div>
+            </div>
+
+            <!-- Страница выбора класса -->
+            <div id="classes-page" class="page">
+                <div class="card">
+                    <h2 style="margin-bottom: 15px; color: #4e54c8;">📚 Выбор класса</h2>
+                    <p>Текущий: <strong id="selected-class">10А</strong></p>
+                </div>
+
+                <div class="class-grid">
+                    <div class="class-button selected" onclick="selectClass('10А')">10А</div>
+                    <div class="class-button" onclick="selectClass('10Б')">10Б</div>
+                    <div class="class-button" onclick="selectClass('11А')">11А</div>
+                    <div class="class-button" onclick="selectClass('11Б')">11Б</div>
+                    <div class="class-button" onclick="selectClass('9А')">9А</div>
+                    <div class="class-button" onclick="selectClass('9Б')">9Б</div>
+                </div>
+            </div>
+
+            <!-- Чат с ботом -->
+            <div id="chat-page" class="page">
+                <div class="card">
+                    <h2 style="margin-bottom: 15px; color: #4e54c8;">💬 Чат с ботом</h2>
+                </div>
+
+                <div class="chat-container">
+                    <div class="chat-messages" id="chat-messages">
+                        <div class="message">
+                            <div class="bot-message">Привет! Я школьный бот. Чем могу помочь?</div>
+                        </div>
+                    </div>
+                    <div class="chat-input">
+                        <input type="text" id="chat-input" placeholder="Введите сообщение..." 
+                               onkeypress="if(event.key === 'Enter') sendMessage()">
+                        <button class="chat-send" onclick="sendMessage()">➤</button>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 15px; overflow-x: auto; padding-bottom: 10px;">
+                    <button style="white-space: nowrap; padding: 10px 15px; background: #f0f0f0; border: none; border-radius: 20px;" 
+                            onclick="quickMessage('Расписание на сегодня')">📅 Расписание</button>
+                    <button style="white-space: nowrap; padding: 10px 15px; background: #f0f0f0; border: none; border-radius: 20px;" 
+                            onclick="quickMessage('Где кабинет?')">🗺️ Навигация</button>
+                    <button style="white-space: nowrap; padding: 10px 15px; background: #f0f0f0; border: none; border-radius: 20px;" 
+                            onclick="quickMessage('Учителя')">👨‍🏫 Учителя</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Уведомление -->
+        <div id="notification" class="notification">
+            <div class="icon">🔔</div>
+            <div class="content">
+                <div class="title">Уведомление</div>
+                <div class="message">Новое сообщение</div>
+            </div>
+        </div>
+
+        <!-- Подсказка установки PWA -->
+        <div id="install-prompt" class="install-prompt" style="display: none;">
+            <div>
+                <strong>Установить приложение?</strong>
+                <p>Добавьте на главный экран для быстрого доступа</p>
+            </div>
+            <button onclick="installApp()">Установить</button>
+        </div>
+    </div>
+
+    <script>
+        // Текущий класс
+        let currentClass = '10А';
+        let selectedRoom = 203;
+        let deferredPrompt;
+
+        // Показать страницу
+        function showPage(pageId) {
+            // Скрыть все страницы
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+                page.style.display = 'none';
+            });
+            
+            // Показать выбранную страницу
+            const page = document.getElementById(pageId + '-page');
+            page.classList.add('active');
+            page.style.display = 'block';
+            
+            // Прокрутить вверх
+            document.querySelector('.main-content').scrollTop = 0;
+            
+            // Обновить данные если нужно
+            if (pageId === 'schedule') {
+                document.getElementById('current-class').textContent = currentClass;
+            }
+        }
+
+        // Выбор класса
+        function selectClass(className) {
+            currentClass = className;
+            document.getElementById('selected-class').textContent = className;
+            document.getElementById('current-class').textContent = className;
+            
+            // Сбросить выделение
+            document.querySelectorAll('.class-button').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            
+            // Выделить выбранный
+            event.target.classList.add('selected');
+            
+            // Показать уведомление
+            showNotification('✅ Класс изменён', `Выбран класс ${className}`);
+            
+            // Вернуться на главную
+            setTimeout(() => showPage('home'), 1000);
+        }
+
+        // Выбор кабинета
+        function selectRoom(roomNumber) {
+            selectedRoom = roomNumber;
+            
+            // Сбросить выделение
+            document.querySelectorAll('.room-cell').forEach(cell => {
+                cell.classList.remove('selected');
+            });
+            
+            // Выделить выбранный
+            event.target.classList.add('selected');
+            
+            // Обновить информацию о кабинете
+            const roomInfo = document.getElementById('room-info');
+            const floor = Math.floor(roomNumber / 100);
+            const subject = getSubjectForRoom(roomNumber);
+            const teacher = getTeacherForRoom(roomNumber);
+            
+            roomInfo.innerHTML = `
+                <h3 style="margin-bottom: 10px; color: #4e54c8;">Кабинет ${roomNumber}</h3>
+                <p>📍 ${floor} этаж, ${roomNumber % 100 < 10 ? 'левое крыло' : 'правое крыло'}</p>
+                <p>📚 ${subject}</p>
+                <p>👩‍🏫 ${teacher}</p>
+            `;
+        }
+
+        // Получить предмет для кабинета
+        function getSubjectForRoom(room) {
+            const subjects = {
+                201: 'Русский язык',
+                202: 'Английский язык',
+                203: 'Математика',
+                204: 'История',
+                205: 'География',
+                206: 'Биология',
+                207: 'Химия',
+                208: 'Информатика'
+            };
+            return subjects[room] || 'Учебный класс';
+        }
+
+        // Получить учителя для кабинета
+        function getTeacherForRoom(room) {
+            const teachers = {
+                203: 'Иванова М.С.',
+                204: 'Петрова А.В.',
+                205: 'Сидоров И.П.',
+                206: 'Кузнецова Е.Л.',
+                207: 'Васильев С.М.',
+                208: 'Николаева О.К.'
+            };
+            return teachers[room] || 'Разные преподаватели';
+        }
+
+        // Показать уведомление
+        function showNotification(title, message) {
+            const notification = document.getElementById('notification');
+            notification.querySelector('.title').textContent = title;
+            notification.querySelector('.message').textContent = message;
+            
+            // Иконка по типу уведомления
+            const icon = notification.querySelector('.icon');
+            if (title.includes('✅')) icon.textContent = '✅';
+            else if (title.includes('🔔')) icon.textContent = '🔔';
+            else if (title.includes('📞')) icon.textContent = '📞';
+            else icon.textContent = '💡';
+            
+            notification.classList.add('show');
+            
+            // Автоскрытие через 3 секунды
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Отправка сообщения в чат
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // Добавить сообщение пользователя
+            addMessage(message, 'user');
+            input.value = '';
+            
+            // Ответ бота через секунду
+            setTimeout(() => {
+                const response = getBotResponse(message);
+                addMessage(response, 'bot');
+            }, 1000);
+        }
+
+        // Быстрое сообщение
+        function quickMessage(text) {
+            document.getElementById('chat-input').value = text;
+            sendMessage();
+        }
+
+        // Добавить сообщение в чат
+        function addMessage(text, sender) {
+            const chat = document.getElementById('chat-messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message';
+            
+            const bubble = document.createElement('div');
+            bubble.className = sender === 'user' ? 'user-message' : 'bot-message';
+            bubble.textContent = text;
+            
+            messageDiv.appendChild(bubble);
+            chat.appendChild(messageDiv);
+            
+            // Прокрутить вниз
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        // Ответ бота
+        function getBotResponse(message) {
+            const lower = message.toLowerCase();
+            
+            if (lower.includes('привет') || lower.includes('здравствуй')) {
+                return 'Привет! Чем могу помочь?';
+            }
+            if (lower.includes('расписани') || lower.includes('урок')) {
+                return `Расписание ${currentClass} класса:\n1. Математика (8:30-9:15, каб. 203)\n2. Физика (9:25-10:10, каб. 305)\n3. Литература (10:30-11:15, каб. 107)`;
+            }
+            if (lower.includes('кабинет') || lower.includes('где')) {
+                return 'Какой кабинет вас интересует? Напишите номер (например, 203)';
+            }
+            if (lower.includes('учител') || lower.includes('преподавател')) {
+                return 'Учителя 10А класса:\n- Иванова М.С. (математика)\n- Петров А.В. (физика)\n- Сидорова Е.К. (литература)';
+            }
+            if (/^\d+$/.test(message)) {
+                const room = parseInt(message);
+                const floor = Math.floor(room / 100);
+                return `Кабинет ${room} находится на ${floor} этаже, ${room % 100 < 10 ? 'левое' : 'правое'} крыло`;
+            }
+            
+            return 'Я могу помочь с расписанием, найти кабинет или рассказать об учителях. Что вас интересует?';
+        }
+
+        // PWA: Предложение установки
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            
+            // Показать предложение установки через 5 секунд
+            setTimeout(() => {
+                if (deferredPrompt) {
+                    document.getElementById('install-prompt').style.display = 'flex';
+                }
+            }, 5000);
+        });
+
+        // Установка приложения
+        function installApp() {
+            if (!deferredPrompt) return;
+            
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then((choiceResult) => {
+                if (choiceResult.outcome === 'accepted') {
+                    showNotification('🎉 Успешно!', 'Приложение установлено');
+                }
+                deferredPrompt = null;
+                document.getElementById('install-prompt').style.display = 'none';
+            });
+        }
+
+        // Проверка если приложение запущено как PWA
+        function checkPWA() {
+            if (window.matchMedia('(display-mode: standalone)').matches ||
+                window.navigator.standalone === true) {
+                document.getElementById('install-prompt').style.display = 'none';
+            }
+        }
+
+        // Сохранить данные при закрытии
+        window.addEventListener('beforeunload', () => {
+            localStorage.setItem('school-bot-class', currentClass);
+        });
+
+        // Загрузить данные при запуске
+        window.addEventListener('load', () => {
+            checkPWA();
+            
+            const savedClass = localStorage.getItem('school-bot-class');
+            if (savedClass) {
+                currentClass = savedClass;
+                document.getElementById('selected-class').textContent = savedClass;
+                document.getElementById('current-class').textContent = savedClass;
+            }
+            
+            // Имитация вибрации на мобильных
+            if ('vibrate' in navigator) {
+                navigator.vibrate = navigator.vibrate || navigator.webkitVibrate || navigator.mozVibrate || navigator.msVibrate;
+            }
+        });
+
+        // Обработка свайпов для навигации
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        document.querySelector('.main-content').addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        });
+
+        document.querySelector('.main-content').addEventListener('touchend', (e) => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        });
+
+        function handleSwipe() {
+            const swipeThreshold = 50;
+            const diff = touchStartX - touchEndX;
+            
+            if (Math.abs(diff) > swipeThreshold) {
+                if (diff > 0) {
+                    // Свайп влево
+                    showNextPage();
+                } else {
+                    // Свайп вправо
+                    showPrevPage();
+                }
+            }
+        }
+
+        function showNextPage() {
+            const pages = ['home', 'schedule', 'teachers', 'navigation', 'classes', 'chat'];
+            const current = document.querySelector('.page.active').id.replace('-page', '');
+            const index = pages.indexOf(current);
+            const next = pages[(index + 1) % pages.length];
+            showPage(next);
+        }
+
+        function showPrevPage() {
+            const pages = ['home', 'schedule', 'teachers', 'navigation', 'classes', 'chat'];
+            const current = document.querySelector('.page.active').id.replace('-page', '');
+            const index = pages.indexOf(current);
+            const prev = pages[(index - 1 + pages.length) % pages.length];
+            showPage(prev);
+        }
+
+        // Инициализация
+        showPage('home');
+    </script>
+</body>
+</html>
